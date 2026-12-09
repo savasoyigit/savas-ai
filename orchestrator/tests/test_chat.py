@@ -149,7 +149,7 @@ def test_who_one_can_chat_with(app, worker, code):
     assert refused(app, worker, "Merhaba") == code
 
 
-@pytest.mark.parametrize("message", ["", "   ", "x" * 4001])
+@pytest.mark.parametrize("message", ["", "   ", "x" * 12001])
 def test_message_size(app, message):
     assert refused(app, "jarvis", message) == 422
 

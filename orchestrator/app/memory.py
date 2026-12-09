@@ -206,10 +206,10 @@ araç araçları araçsız kullan kullanma kullanmadan kullanarak delege delegat
 görev görevi görevini hatırla yanıtla yanıt cevap cevapla açıkla kendin kimseye worker workers ares
 """.split())
 
-ARES_RETRIEVAL_CHARS = 1200
-WORKER_RETRIEVAL_CHARS = 800
-MAX_RETRIEVED_FACTS = 5
-MAX_RETRIEVED_EPISODES = 3
+ARES_RETRIEVAL_CHARS = 4000
+WORKER_RETRIEVAL_CHARS = 2500
+MAX_RETRIEVED_FACTS = 10
+MAX_RETRIEVED_EPISODES = 5
 RETRIEVED_LINE_CHARS = 300
 EPISODE_LINE_TITLE_CHARS = 120
 MIN_EPISODE_ANSWER_CHARS = 40

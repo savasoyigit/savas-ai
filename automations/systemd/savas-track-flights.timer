@@ -2,8 +2,7 @@
 Description=SAVAS AI uçuş takibi her 2 dakikada
 
 [Timer]
-OnBootSec=2min
-OnUnitActiveSec=2min
+OnCalendar=*-*-* *:00/2:00
 AccuracySec=15s
 
 [Install]

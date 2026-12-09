@@ -21,17 +21,18 @@ from urllib.parse import parse_qsl, urlencode, urlsplit
 from context_engine import clip_text
 
 TAVILY_URL = "https://api.tavily.com/search"
-# One basic search costs one credit of the free plan.
-SEARCH_DEPTH = "basic"
+# An advanced search costs two credits of the free plan (1,000 a month) but
+# returns the relevant passages of a page instead of a one-line snippet.
+SEARCH_DEPTH = "advanced"
 SEARCH_TIMEOUT_SECONDS = 20
 
-MAX_SEARCH_QUERIES = 3
+MAX_SEARCH_QUERIES = 5
 MAX_QUERY_CHARS = 200
 RESULTS_PER_QUERY = 5
 # Room for all sources of one worker call; split between them.
-SOURCES_CHARS = 3000
+SOURCES_CHARS = 24000
 # What Ares gets: the cited sources as "[n] title — url".
-SOURCE_LIST_CHARS = 600
+SOURCE_LIST_CHARS = 2000
 SOURCE_TITLE_CHARS = 100
 
 SOURCES_HEADING = (
@@ -41,7 +42,9 @@ SOURCES_HEADING = (
 SEARCH_FAILED = "Arama yapılamadı; kaynak yok. Bunu raporunda belirt."
 CITATION_INSTRUCTIONS = (
     "Girdideki SOURCES'a dayan. İddiaları [n] ile kaynağa bağla; "
-    "kaynaklarda olmayan bilgiyi öyle olduğunu belirterek ver."
+    "kaynaklarda olmayan bilgiyi öyle olduğunu belirterek ver. "
+    "Birincil kaynakları (resmî site, sürüm notları, belgeler) bloglara "
+    "tercih et; çelişkide birincil kaynağı esas al ve çelişkiyi yaz."
 )
 
 TRACKING_PARAMS = ("utm_", "fbclid", "gclid")

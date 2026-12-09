@@ -132,14 +132,14 @@ def test_task_text_is_kept_only_on_request():
 
 
 def test_work_log_is_cut_to_its_last_lines_first():
-    log = "\n".join(f"- adım {i:02d} " + "z" * 50 for i in range(12))
+    log = "\n".join(f"- adım {i:02d} " + "z" * 50 for i in range(ce.WORK_LOG_LINES + 7))
     state = "durum " * 40
     daily = daily_file(Work_Log=log, Findings="- bulgu", Current_State=state)
     whole = ce.fit_daily(daily, 6000)
 
     fitted = ce.fit_daily(daily, len(whole) - 100)
 
-    assert "(7 eski satır çıkarıldı)\n- adım 07" in fitted
+    assert f"(7 eski satır çıkarıldı)\n- adım {7:02d}" in fitted
     assert "adım 06" not in fitted and fitted.count("- adım") == ce.WORK_LOG_LINES
     # that was enough: the state is whole
     assert state.strip() in fitted and "kırpıldı" not in fitted
@@ -311,7 +311,7 @@ def test_ares_context_is_built_within_its_budget(orch):
 
 
 def test_ares_context_over_budget_is_logged(orch):
-    rules = RULES + "## Decision Principles\n\n" + "- ilke\n" * 1200
+    rules = RULES + "## Decision Principles\n\n" + "- ilke\n" * 4000
     write_identity(orch, "ares", rules)
     task_id = orch.create_task(MESSAGE, "ares")
 
@@ -320,17 +320,17 @@ def test_ares_context_over_budget_is_logged(orch):
     assert rules.rstrip() in context
     [warning] = budget_warnings(orch)
     assert (warning["task_id"], warning["agent"], warning["status"]) == (task_id, "ares", "exceeded")
-    assert warning["budget_chars"] == ce.ARES_CONTEXT_CHARS == 6000
+    assert warning["budget_chars"] == ce.ARES_CONTEXT_CHARS
     assert warning["context_chars"] == len(context) and warning["task_chars"] == len(MESSAGE)
-    assert warning["over_chars"] == len(context) + len(MESSAGE) - 6000
+    assert warning["over_chars"] == len(context) + len(MESSAGE) - ce.ARES_CONTEXT_CHARS
 
 
 def test_long_task_text_counts_against_the_budget(orch):
-    task_id = orch.create_task("g" * 6500, "ares")
+    task_id = orch.create_task("g" * (ce.ARES_CONTEXT_CHARS + 500), "ares")
     orch.get_worker_context(task_id)
 
     [warning] = budget_warnings(orch)
-    assert warning["task_chars"] == 6500 and warning["context_chars"] < 100
+    assert warning["task_chars"] == ce.ARES_CONTEXT_CHARS + 500 and warning["context_chars"] < 100
 
 
 def test_worker_prompt_carries_the_budgeted_context(orch):
@@ -349,13 +349,13 @@ def test_worker_prompt_carries_the_budgeted_context(orch):
 
 
 def test_worker_context_over_budget_is_logged_on_the_parent_task(orch):
-    write_identity(orch, "jarvis", "# JARVIS\n\n## Coding Standards\n\n" + "- standart\n" * 500)
+    write_identity(orch, "jarvis", "# JARVIS\n\n## Coding Standards\n\n" + "- standart\n" * 1500)
     asyncio.run(orch.run_worker("jarvis", MESSAGE, "parent-1"))
 
     [warning] = budget_warnings(orch)
     assert (warning["task_id"], warning["agent"]) == ("parent-1", "jarvis")
-    assert warning["budget_chars"] == ce.WORKER_CONTEXT_CHARS == 4000
-    assert "- standart\n" * 499 in orch.fake_client.calls[-1]["json"]["messages"][0]["content"]
+    assert warning["budget_chars"] == ce.WORKER_CONTEXT_CHARS
+    assert "- standart\n" * 1499 in orch.fake_client.calls[-1]["json"]["messages"][0]["content"]
 
 
 # ----------------------------------------------------------------------

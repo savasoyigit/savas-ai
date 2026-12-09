@@ -21,7 +21,7 @@ def test_queries_are_cleaned_and_deduplicated():
 
 
 @pytest.mark.parametrize("value,word", [
-    ("güneş", "list"), ([1, 2], "list"), (["a", "b", "c", "d"], "at most 3"), (["x" * 201], "200"),
+    ("güneş", "list"), ([1, 2], "list"), (["q%d" % i for i in range(rs.MAX_SEARCH_QUERIES + 1)], f"at most {rs.MAX_SEARCH_QUERIES}"), (["x" * 201], "200"),
 ])
 def test_unusable_search_is_refused(value, word):
     with pytest.raises(rs.SearchError, match=word):
@@ -182,7 +182,7 @@ def test_search_results_go_to_the_worker_and_the_cited_ones_to_ares(app, web):
 
     assert [s["query"] for s in seen["searches"]] == ["panel fiyat", "geri dönüş"]
     assert seen["searches"][0]["max_results"] == rs.RESULTS_PER_QUERY
-    assert seen["searches"][0]["search_depth"] == "basic"
+    assert seen["searches"][0]["search_depth"] == rs.SEARCH_DEPTH
     system, user = seen["workers"][0]
     assert rs.CITATION_INSTRUCTIONS in system
     assert user.startswith("Güneş paneli maliyeti\n\n" + rs.SOURCES_HEADING)
@@ -236,8 +236,8 @@ def test_key_never_reaches_the_activity_log(app, web):
 
 def test_invalid_search_runs_nothing(app, web):
     seen, _ = web
-    refused = delegate(app, {"worker": "oracle", "task": "araştır", "search": ["a", "b", "c", "d"]})
-    assert refused["status"] == "error" and "at most 3" in refused["error"]
+    refused = delegate(app, {"worker": "oracle", "task": "araştır", "search": ["q%d" % i for i in range(rs.MAX_SEARCH_QUERIES + 1)]})
+    assert refused["status"] == "error" and f"at most {rs.MAX_SEARCH_QUERIES}" in refused["error"]
     many = delegate(app, {"delegations": [{"worker": "oracle", "task": "a", "search": "tek"},
                                           {"worker": "jarvis", "task": "b"}]}, "delegate_to_workers")
     assert many["status"] == "error" and seen["workers"] == [] and seen["searches"] == []

@@ -409,7 +409,7 @@ RUNNING_TASKS = {}
 CANCEL_REQUESTED = set()
 
 MAX_ACTIVITY_EVENTS = 1000
-MAX_TOOL_ITERATIONS = 5
+MAX_TOOL_ITERATIONS = 10
 
 # Task store (Faz E, docs/plan-e.md). Empty TASK_DB_PATH: nothing is
 # persisted and the orchestrator behaves as before. The SQLite
@@ -5603,10 +5603,10 @@ async def list_worker_profiles():
 # Approval Layer is not involved. Each turn is a task row (kind 'chat').
 # ----------------------------------------------------------------------
 
-CHAT_MESSAGE_CHARS = 4000
-CHAT_HISTORY_TURNS = int(os.getenv("CHAT_HISTORY_TURNS", "6"))
-CHAT_HISTORY_CHARS = int(os.getenv("CHAT_HISTORY_CHARS", "6000"))
-CHAT_COMPLETION_TOKENS = int(os.getenv("CHAT_COMPLETION_TOKENS", "800"))
+CHAT_MESSAGE_CHARS = 12000
+CHAT_HISTORY_TURNS = int(os.getenv("CHAT_HISTORY_TURNS", "16"))
+CHAT_HISTORY_CHARS = int(os.getenv("CHAT_HISTORY_CHARS", "32000"))
+CHAT_COMPLETION_TOKENS = int(os.getenv("CHAT_COMPLETION_TOKENS", "3000"))
 CHAT_ID = re.compile(r"[0-9a-f-]{8,64}")
 CHAT_PROMPT = (
     "Sen SAVAS AI içindeki uzman bir workersın. Kullanıcı (CEO) seninle "
