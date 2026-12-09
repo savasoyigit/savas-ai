@@ -153,7 +153,7 @@ def test_old_failures_and_a_success_reset_the_count():
     ("POST", "/jobs/14f8677f-f494-4e27-b810-94c4d2e68669/status"),
     ("GET", "/jobs/14f8677f-f494-4e27-b810-94c4d2e68669/package/cv.docx"),
     ("GET", "/jobs/14f8677f-f494-4e27-b810-94c4d2e68669/package/letter.docx"),
-    ("GET", "/career/photo"),
+    ("GET", "/career/photo"), ("POST", "/jobs/listing-text"),
 ])
 def test_page_endpoints_pass(method, path):
     assert auth.allowed(method, path)
@@ -178,15 +178,20 @@ def test_page_endpoints_pass(method, path):
     ("POST", "/jobs/14f8677f-f494-4e27-b810-94c4d2e68669/package/cv.docx"),
     ("POST", "/jobs/score"), ("POST", "/jobs/x/package"), ("POST", "/jobs/14f8677f-f494-4e27-b810-94c4d2e68669/package/x"),
     ("DELETE", "/jobs/14f8677f-f494-4e27-b810-94c4d2e68669/status"), ("GET", "/jobs/14f8677f-f494-4e27-b810-94c4d2e68669/package/save"),
+    ("GET", "/jobs/listing-text"), ("POST", "/jobs/listing-text/x"),
 ])
 def test_everything_else_is_not_found(method, path):
     assert not auth.allowed(method, path)
 
 
-def test_only_icons_and_manifest_are_public():
+def test_only_icons_manifest_and_the_send_page_are_public():
     assert auth.is_public("GET", "/ui/manifest.json")
     assert auth.is_public("GET", "/ui/icons/icon-180.png")
-    for path in ("/ui/", "/ui/app.js", "/ui/icons/../app.js", "/workers"):
+    # opened from linkedin.com, where the SameSite=Strict cookie is not sent; it holds no data
+    for path in ("/ui/send.html", "/ui/send.js", "/ui/send.css"):
+        assert auth.is_public("GET", path)
+    for path in ("/ui/", "/ui/app.js", "/ui/icons/../app.js", "/workers", "/ui/send.html/x", "/ui/sender.js",
+                 "/jobs/listing-text"):
         assert not auth.is_public("GET", path)
     assert not auth.is_public("POST", "/ui/manifest.json")
 

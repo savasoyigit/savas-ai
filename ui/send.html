@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>SAVAS'a gönder</title>
+<link rel="stylesheet" href="send.css">
+<script src="send.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>SAVAS'a gönder</h1>
+  <p class="lead">LinkedIn ilan metnini kaydeder; bu ilanı bekleyen bir iş arama hedefi varsa kendiliğinden devam eder.</p>
+
+  <form id="form" novalidate>
+    <label>İlan linki
+      <input id="url" type="url" inputmode="url" placeholder="https://www.linkedin.com/jobs/view/…" autocomplete="off">
+    </label>
+    <div class="row">
+      <label>Pozisyon <input id="title" autocomplete="off"></label>
+      <label>Şirket <input id="company" autocomplete="off"></label>
+    </div>
+    <label>İlan metni <span id="count" class="muted"></span>
+      <textarea id="text" rows="12" maxlength="20000" placeholder="İlan açıklamasını buraya yapıştır ya da yer imi düğmesini kullan."></textarea>
+    </label>
+    <button id="save" type="submit">Kaydet</button>
+    <p id="status" role="status" aria-live="polite"></p>
+  </form>
+
+  <section class="help">
+    <h2>Bilgisayarda: yer imi düğmesi</h2>
+    <p>Aşağıdaki düğmeyi yer imleri çubuğuna sürükle. LinkedIn'de bir ilanı açınca ona tıkla; ilan metni bu sayfaya gelir, sen <b>Kaydet</b>'e basarsın. Metnin bir kısmını seçip tıklarsan yalnızca seçtiğin gönderilir.</p>
+    <p><a id="bookmarklet" class="bookmarklet" href="#">SAVAS'a gönder</a></p>
+    <h2>Telefonda</h2>
+    <p>SAVAS AI ana ekrana eklenmişse paylaş menüsünde görünür. LinkedIn uygulaması yalnızca linki paylaşır: ilan metnini seçip kopyala, buraya yapıştır.</p>
+  </section>
+</main>
+</body>
+</html>

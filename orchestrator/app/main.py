@@ -6750,6 +6750,84 @@ async def continue_goal(goal_id: str, request: GoalContinueRequest):
     return {"status": "running", "goal_id": goal_id}
 
 
+# --------------------------------------------------
+# Listing text sent from the browser ("SAVAS'a gönder")
+# --------------------------------------------------
+
+# A LinkedIn job page, a search page with the job open, or a shared link.
+LINKEDIN_JOB_ID = re.compile(
+    r"linkedin\.com/(?:comm/)?jobs/view/(?:[^/?#\s]*-)?(\d{6,})|[?&]currentJobId=(\d{6,})"
+)
+LISTING_TEXT_MIN = 200
+
+
+class ListingText(BaseModel):
+    url: str
+    text: str
+    title: str = ""
+    company: str = ""
+    location: str = ""
+
+
+def linkedin_job_id(value: str) -> str | None:
+    match = LINKEDIN_JOB_ID.search(value or "")
+    return (match.group(1) or match.group(2)) if match else None
+
+
+@app.post("/jobs/listing-text")
+async def receive_listing_text(request: ListingText):
+    """
+    The user sends a LinkedIn listing's text from the browser (bookmarklet or
+    the phone's share menu). It fills the job's description, adds the job if
+    the alerts never brought it, and a goal waiting for this text goes on.
+    """
+    external_id = linkedin_job_id(request.url) or linkedin_job_id(request.text)
+    if not external_id:
+        raise HTTPException(status_code=422, detail="LinkedIn ilan linki bulunamadı")
+    text = (request.text or "").strip()
+    if len(text) < LISTING_TEXT_MIN:
+        raise HTTPException(status_code=422, detail=f"İlan metni çok kısa (en az {LISTING_TEXT_MIN} karakter)")
+    if len(text) > PACKAGE_DESCRIPTION_CHARS:
+        raise HTTPException(status_code=422, detail=f"description must be at most {PACKAGE_DESCRIPTION_CHARS} characters")
+
+    job = store_write("find_job_by_external", "linkedin", external_id)
+    created = False
+    if not job:
+        try:
+            clean = check_job({
+                "source": "linkedin",
+                "external_id": external_id,
+                "url": f"https://www.linkedin.com/jobs/view/{external_id}/",
+                "title": " ".join(request.title.split())[:300] or f"LinkedIn ilanı {external_id}",
+                "company": " ".join(request.company.split())[:200],
+                "location": " ".join(request.location.split())[:200],
+            })
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if store_write("import_jobs", [clean], utc_now()) is None:
+            raise HTTPException(status_code=503, detail="Job store is not available")
+        job = store_write("find_job_by_external", "linkedin", external_id)
+        created = True
+    if not job:
+        raise HTTPException(status_code=503, detail="Job store is not available")
+
+    store_write("set_job", job["job_id"], {"description": text})
+    add_activity(task_id="jobs", agent="orchestrator", event="jobs", status="listing_text",
+                 job_id=job["job_id"], created=created)
+
+    resumed = None
+    for goal in store_write("list_goals", None) or []:
+        waits = any(step.get("job_id") == job["job_id"] and step.get("status") == "needs_text"
+                    for step in goal.get("steps") or [])
+        if goal["status"] == "waiting" and waits and not goal_running():
+            await continue_goal(goal["goal_id"], GoalContinueRequest(texts={job["job_id"]: text}))
+            resumed = goal["goal_id"]
+            break
+
+    return {"job_id": job["job_id"], "title": job.get("title"), "company": job.get("company"),
+            "created": created, "goal_resumed": resumed}
+
+
 @app.get("/goals")
 async def list_goals():
     return {"goals": store_write("list_goals", 20) or []}
