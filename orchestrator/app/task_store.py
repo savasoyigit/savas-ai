@@ -920,6 +920,11 @@ class TaskStore:
             (int(score), reason, track, utc_now(), job_id),
         )
 
+    def find_job_by_external(self, source: str, external_id: str) -> dict | None:
+        row = self.conn.execute("SELECT job_id FROM jobs WHERE source = ? AND external_id = ?",
+                                (source, external_id)).fetchone()
+        return self.get_job(row["job_id"]) if row else None
+
     def set_job(self, job_id: str, fields: dict):
         """The user's status or a pasted description (J-5)."""
         allowed = {k: v for k, v in fields.items() if k in ("status", "description")}

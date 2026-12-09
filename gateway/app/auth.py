@@ -37,6 +37,8 @@ ALLOWED = (
     ("GET", re.compile(r"/goals(/[0-9a-f-]{8,64})?")),
     ("POST", re.compile(r"/goals")),
     ("POST", re.compile(r"/goals/[0-9a-f-]{8,64}/continue")),
+    # "SAVAS'a gönder": a LinkedIn listing text the user sends from the browser.
+    ("POST", re.compile(r"/jobs/listing-text")),
     ("GET", re.compile(r"/tasks/[0-9a-f-]{8,64}")),
     # K-4 actions (A5): the orchestrator's own endpoints; the Approval Layer is unchanged.
     ("POST", re.compile(r"/task")),
@@ -47,7 +49,9 @@ ALLOWED = (
     ("POST", re.compile(r"/workers/[a-z0-9_-]{1,32}/chat")),
 )
 # Fetched by the phone without a session (home-screen icon, manifest).
-PUBLIC = re.compile(r"/ui/(manifest\.json|icons/[a-z0-9-]+\.(png|svg))")
+# send.html/js: opened from linkedin.com, where the SameSite=Strict session
+# cookie is not sent; the page holds no data and its POST carries the cookie.
+PUBLIC = re.compile(r"/ui/(manifest\.json|icons/[a-z0-9-]+\.(png|svg)|send\.(html|js|css))")
 
 
 def b64(data: bytes) -> str:

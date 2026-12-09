@@ -10,8 +10,30 @@
   "background_color": "#0b1024",
   "theme_color": "#0b1024",
   "icons": [
-    { "src": "/ui/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "/ui/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/ui/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "/ui/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/ui/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/ui/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/ui/send.html",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
 }
