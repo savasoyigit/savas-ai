@@ -36,9 +36,9 @@ def approval(approval_id="a1", **fields):
 # ----------------------------------------------------------------------
 
 def test_new_database_gets_the_current_schema(store):
-    assert store.schema_version() == ts.SCHEMA_VERSION == len(ts.MIGRATIONS) == 10
+    assert store.schema_version() == ts.SCHEMA_VERSION == len(ts.MIGRATIONS) == 11
     tables = {row[0] for row in store.conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    assert {"schema_version", "tasks", "task_events", "approvals", "sources", "goals"} <= tables
+    assert {"schema_version", "tasks", "task_events", "approvals", "sources", "goals", "flight_watches"} <= tables
     assert store.conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
 
 

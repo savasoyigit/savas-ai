@@ -8,7 +8,7 @@ set -euo pipefail
 ROOT="${SAVAS_AI_ROOT:-$HOME/AI}"
 SRC="$ROOT/automations/systemd"
 DEST="$HOME/.config/systemd/user"
-TIMERS=(savas-daily-summary savas-daily-snapshot savas-weekly-report savas-collect-jobs)
+TIMERS=(savas-daily-summary savas-daily-snapshot savas-weekly-report savas-collect-jobs savas-track-flights)
 
 if [[ "${1:-}" == "--remove" ]]; then
     for name in "${TIMERS[@]}"; do

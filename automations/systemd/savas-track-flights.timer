@@ -1,0 +1,10 @@
+[Unit]
+Description=SAVAS AI uçuş takibi her 2 dakikada
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=15s
+
+[Install]
+WantedBy=timers.target

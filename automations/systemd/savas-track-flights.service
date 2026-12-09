@@ -1,0 +1,6 @@
+[Unit]
+Description=SAVAS AI uçuş takibi (God's Eye View ADS-B, LLM yok)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/AI/automations/track_flights.py
