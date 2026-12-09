@@ -11,7 +11,7 @@ input,textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid
 textarea{resize:vertical;min-height:200px}
 .row{display:grid;gap:12px;grid-template-columns:1fr 1fr}
 @media (max-width:560px){.row{grid-template-columns:1fr}}
-button{justify-self:start;background:var(--accent);color:#04121c;border:0;border-radius:10px;padding:10px 18px;font:600 1rem/1 inherit;cursor:pointer;min-height:44px}
+button{justify-self:start;background:var(--accent);color:#04121c;border:0;border-radius:10px;padding:10px 18px;font-family:inherit;font-weight:600;font-size:1rem;cursor:pointer;min-height:44px}
 button:disabled{opacity:.5;cursor:default}
 #status{margin:0;min-height:1.5em}
 #status.ok{color:var(--ok)}#status.err{color:var(--err)}
