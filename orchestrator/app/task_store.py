@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA_VERSION = 10
+SCHEMA_VERSION = 11
 
 # Each entry moves the schema from version N to N + 1 (index N).
 MIGRATIONS = [
@@ -227,6 +227,18 @@ MIGRATIONS = [
     );
     CREATE INDEX goals_created ON goals (created_at);
     """,
+    # v11: a flight the user asked Ares to follow; automations/track_flights.py moves it on.
+    """
+    CREATE TABLE flight_watches (
+        watch_id   TEXT PRIMARY KEY,
+        callsign   TEXT NOT NULL,
+        status     TEXT NOT NULL,
+        state      TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+    );
+    CREATE INDEX flight_watches_status ON flight_watches (status, created_at);
+    """,
 ]
 
 assert len(MIGRATIONS) == SCHEMA_VERSION
@@ -288,6 +300,11 @@ GOAL_FIELDS = ("goal_id", "kind", "params", "status", "budget", "used", "steps",
 JSON_GOAL_FIELDS = ("params", "steps")
 # waiting: the recipe needs something from the user (a listing text) to go on.
 GOAL_STATUSES = ("running", "waiting", "completed", "stopped", "failed")
+FLIGHT_FIELDS = ("watch_id", "callsign", "status", "state", "created_at", "updated_at")
+JSON_FLIGHT_FIELDS = ("state",)
+# waiting: not airborne yet; airborne: in the air; the rest are final.
+FLIGHT_STATUSES = ("waiting", "airborne", "landed", "lost", "expired", "cancelled")
+ACTIVE_FLIGHT_STATUSES = ("waiting", "airborne")
 EVENT_COLUMNS = ("task_id", "timestamp", "agent", "event", "status")
 
 # Fields kept as JSON text.
@@ -981,6 +998,47 @@ class TaskStore:
             "UPDATE goals SET status = 'failed', error = 'interrupted by a restart', updated_at = ? "
             "WHERE status = 'running'", (utc_now(),))
         return cursor.rowcount
+
+    # ------------------------------------------------------------------
+    # Flight watches
+    # ------------------------------------------------------------------
+
+    def save_flight(self, watch: dict):
+        row = {f: watch[f] for f in FLIGHT_FIELDS if f in watch}
+        if row.get("status") is not None and row["status"] not in FLIGHT_STATUSES:
+            raise StoreError(f"Unknown flight status: {row['status']}")
+        for field in JSON_FLIGHT_FIELDS:
+            if field in row:
+                row[field] = to_json(row[field])
+        row["updated_at"] = utc_now()
+        exists = self.exists("flight_watches", "watch_id", row["watch_id"])
+        if not exists:
+            row.setdefault("created_at", row["updated_at"])
+        self.write_row("flight_watches", "watch_id", FLIGHT_FIELDS, row, exists)
+
+    def flight_from_row(self, row: sqlite3.Row) -> dict:
+        watch = {f: row[f] for f in FLIGHT_FIELDS}
+        for field in JSON_FLIGHT_FIELDS:
+            watch[field] = from_json(watch[field])
+        return watch
+
+    def get_flight(self, watch_id: str) -> dict | None:
+        row = self.conn.execute("SELECT * FROM flight_watches WHERE watch_id = ?", (watch_id,)).fetchone()
+        return self.flight_from_row(row) if row else None
+
+    def list_flights(self, active: bool = False, limit: int | None = None) -> list[dict]:
+        """Newest first; active = still waiting or in the air."""
+        where = f"WHERE status IN {ACTIVE_FLIGHT_STATUSES}" if active else ""
+        rows = self.conn.execute(
+            f"SELECT * FROM flight_watches {where} ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (self.limit(limit),))
+        return [self.flight_from_row(row) for row in rows]
+
+    def find_active_flight(self, callsign: str) -> dict | None:
+        row = self.conn.execute(
+            f"SELECT * FROM flight_watches WHERE callsign = ? AND status IN {ACTIVE_FLIGHT_STATUSES} "
+            "ORDER BY created_at DESC LIMIT 1", (callsign,)).fetchone()
+        return self.flight_from_row(row) if row else None
 
     def count_jobs(self) -> dict:
         rows = self.conn.execute("SELECT status, COUNT(*) AS n FROM jobs GROUP BY status")

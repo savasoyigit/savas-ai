@@ -71,6 +71,8 @@ from memory import (
     retrieved_lines,
     same_fact_value,
 )
+from flights import normalize_callsign
+from task_store import FLIGHT_STATUSES
 from research import (
     CITATION_INSTRUCTIONS,
     MAX_SEARCH_QUERIES,
@@ -1155,6 +1157,23 @@ TOOLS = [
                     "expires_in_days": {"type": "integer"},
                 },
                 "required": ["key", "value", "importance"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "track_flight",
+            "description": (
+                "Follow a flight (DL195, DAL195, TK1); the user gets pushes "
+                "on take-off with ETA, ETA moves of 20+ min, landing. "
+                "stop: true ends it. No approval."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {"flight": {"type": "string"}, "stop": {"type": "boolean"}},
+                "required": ["flight"],
                 "additionalProperties": False,
             },
         },
@@ -4138,6 +4157,30 @@ async def run_task(
                         continue
 
                     # ------------------------------
+                    # Flight watches (no approval, SQLite only)
+                    # ------------------------------
+
+                    if name == "track_flight":
+
+                        messages.append(
+                            {
+                                "role": "tool",
+                                "tool_call_id": (
+                                    tool_call["id"]
+                                ),
+                                "content": json.dumps(
+                                    execute_flight_tool(
+                                        arguments,
+                                        task_id,
+                                    ),
+                                    ensure_ascii=False,
+                                ),
+                            }
+                        )
+
+                        continue
+
+                    # ------------------------------
                     # Worker delegation
                     # ------------------------------
 
@@ -4627,6 +4670,55 @@ def stop_task(
         "status": status,
         "task_id": task_id,
         "error": error,
+    }
+
+
+def execute_flight_tool(
+    arguments: dict,
+    task_id: str,
+) -> dict:
+    """
+    track_flight (stop: true ends it): only the watch is kept here;
+    automations/track_flights.py follows the aircraft and pushes.
+    """
+    if task_store is None:
+        return {
+            "status": "unavailable",
+            "error": "Flight store is not available; nothing was saved.",
+        }
+
+    try:
+        callsign = normalize_callsign(arguments.get("flight", ""))
+    except ValueError as exc:
+        return {"status": "error", "error": str(exc)}
+
+    active = store_write("find_active_flight", callsign)
+
+    if arguments.get("stop"):
+        if not active:
+            return {"status": "not_tracking", "callsign": callsign}
+        store_write("save_flight", {"watch_id": active["watch_id"], "status": "cancelled"})
+        add_activity(task_id=task_id, agent="ares", event="flight", status="cancelled", callsign=callsign)
+        return {"status": "cancelled", "callsign": callsign}
+
+    if active:
+        return {"status": "already_tracking", "callsign": callsign, "flight_status": active["status"]}
+
+    store_write("save_flight", {
+        "watch_id": uuid.uuid4().hex,
+        "callsign": callsign,
+        "status": "waiting",
+        "state": {},
+    })
+    add_activity(task_id=task_id, agent="ares", event="flight", status="tracking", callsign=callsign)
+    return {
+        "status": "tracking",
+        "callsign": callsign,
+        "notifications": (
+            "Push on take-off (with estimated arrival), when the estimate "
+            "moves 20+ min, and on landing. Checked every 2 min; the watch "
+            "closes if the flight does not take off within 24 h."
+        ),
     }
 
 
@@ -6846,6 +6938,30 @@ def get_activity(
 # --------------------------------------------------
 # Approval endpoints
 # --------------------------------------------------
+
+class FlightUpdate(BaseModel):
+    status: str
+    state: dict = {}
+
+
+@app.get("/flights")
+async def list_flight_watches(active: bool = False):
+    flights = store_write("list_flights", active) or []
+    return {"count": len(flights), "flights": flights}
+
+
+@app.post("/flights/{watch_id}/update")
+async def update_flight_watch(watch_id: str, update: FlightUpdate):
+    """automations/track_flights.py: the watch's new status and working state."""
+    if task_store is None:
+        raise HTTPException(503, "Flight store is not available")
+    if update.status not in FLIGHT_STATUSES:
+        raise HTTPException(400, f"Unknown flight status: {update.status}")
+    if not task_store.get_flight(watch_id):
+        raise HTTPException(404, "Unknown flight watch")
+    task_store.save_flight({"watch_id": watch_id, "status": update.status, "state": update.state})
+    return {"ok": True}
+
 
 @app.get("/approvals")
 async def list_approvals(

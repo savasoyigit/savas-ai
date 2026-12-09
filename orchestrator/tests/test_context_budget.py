@@ -368,8 +368,9 @@ def test_fixed_prompt_stays_small(orch):
     # F-7 key rule in the remember description: TOOLS 5,203; G-2 id + depends_on: 5,412;
     # G-3 review_by: 5,578. 2026-11-16 web rule (current facts -> oracle search): SYSTEM_PROMPT 1396.
     # M-2 code.focus: TOOLS 6,926 (code description shortened). M-3 yigit-calendar repo: approval wording shortened.
+    # 2026-12-09 track_flight (one tool with stop, no prompt rule): TOOLS 7,262.
     assert len(orch.SYSTEM_PROMPT) <= 1400
-    assert len(json.dumps(orch.TOOLS, ensure_ascii=False)) <= 6930
+    assert len(json.dumps(orch.TOOLS, ensure_ascii=False)) <= 7265
 
 
 def test_tightened_prompt_keeps_what_the_model_must_know(orch):

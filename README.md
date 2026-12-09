@@ -12,6 +12,7 @@ A self-hosted, single-user AI agent platform. An orchestrator agent (**Ares**) t
 - **Research.** Web search with sources (Tavily). After approval, the report is saved as a note in an Obsidian vault.
 - **Long-term memory.** Facts are stored in SQLite with FTS5 and expire based on importance. Conflicting facts are flagged for the user instead of being overwritten.
 - **Job search pipeline.** It reads job-alert emails over IMAP (read-only) and imports remote listings, then runs a rule-based filter. A worker scores each listing for fit. For a chosen listing it builds an application package: a tailored CV and cover letter, reviewed by another worker, exported to DOCX. Nothing is sent automatically.
+- **Flight tracking.** Ask Ares to follow a flight (`DL195`). A host timer then reads a live ADS-B feed and pushes three kinds of news: take-off with an estimated arrival, arrival-time changes of 20 minutes or more, and landing.
 - **Sandboxed code tasks.** A host-side runner works on throwaway copies of a repository and runs the tests in a container with no network. It returns a diff; the patch is applied only by a script the user runs.
 - **Goals, background tasks, recovery.** Goals are recipe-based and token-capped. Background tasks use idempotency keys. After a restart, tasks left running or queued are marked as failed rather than silently resumed.
 - **PWA dashboard.** A password-protected web app with Web Push notifications. The Web Push encryption and VAPID signing (RFC 8291 / 8292) are implemented in-house.

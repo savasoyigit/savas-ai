@@ -112,7 +112,7 @@ def test_v4_database_is_migrated_with_its_tasks(tmp_path, monkeypatch):
 
     store = TaskStore(path)
     try:
-        assert store.schema_version() == ts.SCHEMA_VERSION == 10
+        assert store.schema_version() == ts.SCHEMA_VERSION == 11
         assert store.get_task("t1")["depends_on"] == ["t0"] and store.list_sources("t1") == []
     finally:
         store.close()
