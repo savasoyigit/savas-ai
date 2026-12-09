@@ -25,17 +25,17 @@ import re
 
 # One delegation call returns at most this much report text to Ares,
 # split between its workers.
-DELEGATION_RESULT_CHARS = 3000
-MIN_REPORT_CHARS = 600
+DELEGATION_RESULT_CHARS = 12000
+MIN_REPORT_CHARS = 2000
 
-MAX_SUMMARY_WORDS = 150
-MAX_FINDINGS = 5
-MAX_ARTIFACTS = 5
-MAX_OPEN_QUESTIONS = 3
-MAX_ITEM_CHARS = 200
+MAX_SUMMARY_WORDS = 350
+MAX_FINDINGS = 10
+MAX_ARTIFACTS = 8
+MAX_OPEN_QUESTIONS = 5
+MAX_ITEM_CHARS = 600
 
 # Completion limit of a cloud worker call (decision C).
-MIN_WORKER_COMPLETION_TOKENS = 400
+MIN_WORKER_COMPLETION_TOKENS = 1500
 
 TRIM_MARK = " [kırpıldı]"
 EMPTY_RESPONSE = "Worker boş cevap döndürdü."
@@ -302,7 +302,7 @@ def parse_worker_report(text: str, share: int) -> tuple[dict, bool]:
 # ----------------------------------------------------------------------
 
 MAX_SEARCH_RESULTS = 20
-MAX_NOTE_CHARS = 6000
+MAX_NOTE_CHARS = 16000
 
 
 def compact_search(result: dict) -> dict:
@@ -395,8 +395,8 @@ def repeated_note(path: str, offset: int = 0) -> dict:
 # D-5: budgeted context (identity file + daily task file)
 # ----------------------------------------------------------------------
 
-ARES_CONTEXT_CHARS = 6000
-WORKER_CONTEXT_CHARS = 4000
+ARES_CONTEXT_CHARS = 20000
+WORKER_CONTEXT_CHARS = 14000
 
 IDENTITY_HEADING = "# WORKER IDENTITY\n\n"
 DAILY_HEADING = "\n\n# CURRENT DAILY WORK MEMORY\n\n"
@@ -418,7 +418,7 @@ MEMORY_SECTIONS = ("Important Decisions", "Learned Principles", "Things To Remem
 # in the identity, the task is the user message.
 DAILY_SKELETON = ("Worker", "Task")
 INITIAL_STATUS = "In Progress"
-WORK_LOG_LINES = 5
+WORK_LOG_LINES = 12
 MIN_STATE_CHARS = 300
 
 SECTION_START = re.compile(r"(?m)^## ")

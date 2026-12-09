@@ -2,8 +2,8 @@
   "models": [
     {"id": "gh/gpt-4.1", "provider": "github-copilot", "location": "cloud",
      "capabilities": ["tool_calling", "coding"], "enabled": true, "max_output": 4096,
-     "context": null, "fallback": "gh/gpt-4o", "verified": "2026-11-13",
-     "notes": "C-2 smoke 200; tool_calling canlıda doğrulandı (Ares delegate). max_output = politika sınırı"},
+     "context": 64000, "fallback": "gh/gpt-4o", "verified": "2026-12-09",
+     "notes": "C-2 smoke 200; tool_calling canlıda doğrulandı (Ares delegate). max_output = politika sınırı. 2026-12-09: istek sınırı ölçüldü, 30.016 token 200, 80.016 token 400 'exceeds the limit of 64000'"},
     {"id": "gh/gpt-4o", "provider": "github-copilot", "location": "cloud",
      "capabilities": ["tool_calling"], "enabled": true, "max_output": 4096,
      "context": null, "fallback": null, "verified": "2026-11-13",

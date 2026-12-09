@@ -5,7 +5,7 @@ import pytest
 import context_engine as ce
 
 LINE = "Bu satır tam otuz karakterdir.\n"
-LONG_NOTE = "".join(f"{i:04d} {LINE}" for i in range(500))  # 500 lines of 36 characters
+LONG_NOTE = "".join(f"{i:04d} {LINE}" for i in range(1500))  # 1500 lines of 36 characters
 
 
 def found(*paths, query="q"):
@@ -81,15 +81,16 @@ def test_parts_join_back_to_the_note():
         offset = result["next_offset"]
 
     assert "".join(parts) == LONG_NOTE
-    # 166 whole lines (5,976 characters) fit in a part
-    assert [len(part) for part in parts] == [5976, 5976, 5976, 72]
+    # only whole lines fit in a part
+    per_part = ce.MAX_NOTE_CHARS // 36 * 36
+    assert [len(part) for part in parts] == [per_part] * 3 + [len(LONG_NOTE) - 3 * per_part]
     # the last part says where it started and is not marked as cut
     assert result["offset"] == offset and result["total_chars"] == len(LONG_NOTE)
     assert "next_offset" not in result and "note" not in result
 
 
 def test_note_without_line_ends_is_cut_at_the_limit():
-    result = ce.compact_note({"path": "a.md", "content": "x" * 15000})
+    result = ce.compact_note({"path": "a.md", "content": "x" * (ce.MAX_NOTE_CHARS + 1000)})
     assert len(result["content"]) == ce.MAX_NOTE_CHARS and result["next_offset"] == ce.MAX_NOTE_CHARS
 
 

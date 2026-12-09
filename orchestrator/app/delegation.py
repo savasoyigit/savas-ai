@@ -18,15 +18,15 @@ from context_engine import clip_text
 MAX_CHAIN_DEPTH = 3
 MAX_ID_CHARS = 32
 # Room for all inputs of one item; split between its dependencies.
-INPUT_CHARS = 3000
+INPUT_CHARS = 12000
 INPUT_HEADING = "# INPUTS (önceki worker raporları; bu görevden önce çalıştılar)"
-REFERENCE_SUMMARY_CHARS = 300
+REFERENCE_SUMMARY_CHARS = 1200
 SKIPPED_ERROR = "Not run: a task it depends on did not complete ({ids})."
 
 
 # G-3 review chain (plan-g karar E, F): the reviewer's report takes this
 # much of the delegation budget, the worker's output the rest.
-REVIEW_REPORT_CHARS = 1000
+REVIEW_REPORT_CHARS = 4000
 VERDICTS = ("approve", "revise")
 REVIEW_INSTRUCTIONS = (
     "Bu bir inceleme görevi. Girdideki çıktıyı görev açısından incele. "

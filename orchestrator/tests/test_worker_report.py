@@ -22,18 +22,21 @@ def dumps(value):
 # Shares and limits
 # ----------------------------------------------------------------------
 
-@pytest.mark.parametrize("workers,share", [(1, 3000), (2, 1500), (3, 1000), (5, 600), (9, 600), (0, 3000)])
+@pytest.mark.parametrize("workers,share", [
+    (1, ce.DELEGATION_RESULT_CHARS), (2, ce.DELEGATION_RESULT_CHARS // 2), (3, ce.DELEGATION_RESULT_CHARS // 3),
+    (5, ce.DELEGATION_RESULT_CHARS // 5), (9, ce.MIN_REPORT_CHARS), (0, ce.DELEGATION_RESULT_CHARS)])
 def test_report_share_splits_the_delegation_budget(workers, share):
     assert ce.report_share(workers) == share
 
 
-@pytest.mark.parametrize("share,words", [(3000, 150), (1000, 62), (600, 37)])
+@pytest.mark.parametrize("share,words", [(ce.DELEGATION_RESULT_CHARS, ce.MAX_SUMMARY_WORDS), (1000, 62), (600, 37)])
 def test_summary_word_limit_follows_the_share(share, words):
     assert ce.summary_words(share) == words
 
 
-@pytest.mark.parametrize("share,reserve,tokens", [(1000, 2000, 433), (3000, 2000, 1100), (600, 2000, 400),
-                                                  (3000, 800, 800)])
+@pytest.mark.parametrize("share,reserve,tokens", [
+    (1000, 2000, ce.MIN_WORKER_COMPLETION_TOKENS), (3000, 2000, 1500), (600, 2000, ce.MIN_WORKER_COMPLETION_TOKENS),
+    (3000, 800, 800), (9000, 4000, 3100), (30000, 4000, 4000)])
 def test_worker_completion_tokens(share, reserve, tokens):
     assert ce.worker_completion_tokens(share, reserve) == tokens
 
@@ -43,7 +46,7 @@ def test_instructions_state_schema_and_this_calls_limits():
     for key in ("status", "summary", "findings", "artifacts", "open_questions", "deliverable"):
         assert f'"{key}"' in text
     assert "1000 karakter" in text and "62 kelime" in text
-    assert "150 kelime" in ce.report_instructions(3000)
+    assert f"{ce.MAX_SUMMARY_WORDS} kelime" in ce.report_instructions(ce.DELEGATION_RESULT_CHARS)
 
 
 # ----------------------------------------------------------------------
@@ -91,17 +94,17 @@ def test_status_values(status, expected):
 def test_field_limits():
     report, _ = ce.parse_worker_report(dumps({
         "status": "ok",
-        "summary": " ".join(f"k{i}" for i in range(200)),
-        "findings": [f"bulgu {i}" for i in range(9)] + ["x" * 500],
-        "artifacts": [f"a/{i}.md" for i in range(9)],
-        "open_questions": [f"soru {i}?" for i in range(9)],
+        "summary": " ".join(f"k{i}" for i in range(ce.MAX_SUMMARY_WORDS + 50)),
+        "findings": [f"bulgu {i}" for i in range(ce.MAX_FINDINGS + 4)] + ["x" * 500],
+        "artifacts": [f"a/{i}.md" for i in range(ce.MAX_ARTIFACTS + 4)],
+        "open_questions": [f"soru {i}?" for i in range(ce.MAX_OPEN_QUESTIONS + 4)],
     }), 100000)
-    assert report["summary"].endswith("k149" + ce.TRIM_MARK)
+    assert report["summary"].endswith(f"k{ce.MAX_SUMMARY_WORDS - 1}" + ce.TRIM_MARK)
     assert len(report["findings"]) == ce.MAX_FINDINGS
     assert len(report["artifacts"]) == ce.MAX_ARTIFACTS
     assert len(report["open_questions"]) == ce.MAX_OPEN_QUESTIONS
 
-    long_item = ce.as_items(["x" * 500], 5)[0]
+    long_item = ce.as_items(["x" * (ce.MAX_ITEM_CHARS + 300)], 5)[0]
     assert len(long_item) == ce.MAX_ITEM_CHARS and long_item.endswith("…")
 
 
@@ -264,29 +267,31 @@ def test_full_worker_output_stays_in_the_daily_file(orch):
 
 def test_cloud_worker_call_is_capped_and_reserved_by_its_share(orch):
     asyncio.run(orch.run_worker("jarvis", "x yaz", "parent-1", report_chars=1000))
-    assert orch.fake_client.calls[-1]["json"]["max_tokens"] == 433
+    assert orch.fake_client.calls[-1]["json"]["max_tokens"] == ce.MIN_WORKER_COMPLETION_TOKENS
 
     check = [e for e in orch.ACTIVITY if e["event"] == "budget_check"][-1]
-    assert check["completion_reserve"] == 433
-    assert check["requested_tokens"] == check["estimated_prompt_tokens"] + 433
+    assert check["completion_reserve"] == ce.MIN_WORKER_COMPLETION_TOKENS
+    assert check["requested_tokens"] == check["estimated_prompt_tokens"] + ce.MIN_WORKER_COMPLETION_TOKENS
 
 
 def test_single_delegation_gets_the_whole_budget(orch):
     asyncio.run(orch.execute_worker_tool("delegate_to_worker", {"worker": "jarvis", "task": "x yaz"}, "parent-1"))
     sent = orch.fake_client.calls[-1]["json"]
-    assert ce.report_instructions(3000) in sent["messages"][0]["content"]
-    assert sent["max_tokens"] == 1100
+    assert ce.report_instructions(ce.DELEGATION_RESULT_CHARS) in sent["messages"][0]["content"]
+    assert sent["max_tokens"] == 2000  # the share would allow more; the completion reserve caps it
 
 
 def test_parallel_delegation_splits_the_budget(orch):
+    share = ce.report_share(3)
     orch.fake_client.handler = answer(dumps(big_report()))
     delegations = [{"worker": w, "task": "değerlendir"} for w in ("jarvis", "oracle", "gordon")]
     result = asyncio.run(orch.execute_worker_tool("delegate_to_workers", {"delegations": delegations}, "parent-1"))
 
     assert [d["worker"] for d in result["delegations"]] == ["jarvis", "oracle", "gordon"]
     assert all(set(d) == {"status", "worker", "report"} for d in result["delegations"])
-    assert all(ce.serialized_length(d["report"]) <= 1000 for d in result["delegations"])
+    assert all(ce.serialized_length(d["report"]) <= share for d in result["delegations"])
     assert sum(ce.serialized_length(d["report"]) for d in result["delegations"]) <= ce.DELEGATION_RESULT_CHARS
-    assert all(call["json"]["max_tokens"] == 433 for call in orch.fake_client.calls)
-    assert all(ce.report_instructions(1000) in call["json"]["messages"][0]["content"]
+    assert all(call["json"]["max_tokens"] == ce.worker_completion_tokens(share, 2000)
+               for call in orch.fake_client.calls)
+    assert all(ce.report_instructions(share) in call["json"]["messages"][0]["content"]
                for call in orch.fake_client.calls)
